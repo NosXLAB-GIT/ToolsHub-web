@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToolsHub - Kho phần mềm tối thượng</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #2563eb; --secondary: #06b6d4; --accent: #8b5cf6; --bg: #020617; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); color: #fff; line-height: 1.6; overflow-x: hidden; }
+
+        header { padding: 20px 5%; display: flex; flex-direction: column; gap: 15px; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .logo { font-size: 24px; font-weight: 800; background: linear-gradient(to right, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
+        
+        nav { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; width: 100%; scrollbar-width: thin; scrollbar-color: var(--primary) transparent; }
+        nav::-webkit-scrollbar { height: 6px; }
+        nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        nav button { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer; font-weight: 500; font-size: 14px; transition: 0.3s; white-space: nowrap; padding: 8px 16px; border-radius: 20px; }
+        nav button:hover, nav button.active { color: white; background: var(--primary); border-color: var(--primary); box-shadow: 0 0 15px rgba(37, 99, 235, 0.4); }
+
+        .container { padding: 40px 5%; min-height: 80vh; }
+        .search-wrapper { margin-bottom: 40px; text-align: center; }
+        #searchBar { width: 100%; max-width: 600px; padding: 16px 25px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: white; outline: none; transition: 0.3s; font-size: 16px; }
+        #searchBar:focus { border-color: var(--primary); box-shadow: 0 0 15px rgba(37, 99, 235, 0.2); }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); padding: 25px; border-radius: 20px; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); backdrop-filter: blur(10px); position: relative; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-5px); border-color: var(--secondary); background: rgba(255,255,255,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .badge { background: rgba(37, 99, 235, 0.2); color: #60a5fa; border: 1px solid var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; margin-bottom: 15px; align-self: flex-start; }
+        .app-name { font-size: 1.25rem; margin-bottom: 5px; color: #f8fafc; }
+        .app-desc { font-size: 14px; color: #94a3b8; margin-bottom: 20px; flex-grow: 1; }
+        .app-meta { font-size: 13px; color: #64748b; display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; margin-bottom: 15px; }
+        
+        .btn-dl { display: block; width: 100%; padding: 12px; background: linear-gradient(45deg, var(--primary), var(--secondary)); border: none; border-radius: 12px; color: white; cursor: pointer; font-weight: 600; text-align: center; text-decoration: none; transition: 0.3s; }
+        .btn-dl:hover { opacity: 0.9; transform: scale(1.02); box-shadow: 0 5px 15px rgba(6, 182, 212, 0.4); }
+        
+        .btn-web { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+        .btn-web:hover { background: rgba(255,255,255,0.2); box-shadow: 0 5px 15px rgba(255, 255, 255, 0.1); }
+
+        footer { padding: 30px; text-align: center; border-top: 1px solid rgba(255,255,255,0.05); color: #64748b; font-size: 14px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <div class="logo">ToolsHub</div>
+    </div>
+    <nav id="navBar"></nav>
+</header>
+
+<div class="container">
+    <div class="search-wrapper">
+        <input type="text" id="searchBar" placeholder="Tìm kiếm phần mềm..." onkeyup="search()">
+    </div>
+    <div class="grid" id="appGrid"></div>
+</div>
+
+<footer>
+    <p>ToolsHub © 2026 | Kho tàng phần mềm siêu cấp vô địch</p>
+</footer>
+
+<script src="data.js"></script>
+
+<script>
+    function generateNav() {
+        const nav = document.getElementById('navBar');
+        const categories = ['All', ...new Set(apps.map(app => app.cat))]; 
+        nav.innerHTML = categories.map((cat, index) => 
+            `<button class="${index === 0 ? 'active' : ''}" onclick="filterApps('${cat}', this)">${cat}</button>`
+        ).join('');
+    }
+
+    function render(data) {
+        const grid = document.getElementById('appGrid');
+        grid.innerHTML = data.map(app => {
+            const isDirect = app.type === 'direct';
+            const btnClass = isDirect ? 'btn-dl' : 'btn-dl btn-web';
+            const btnIcon = isDirect ? 'fa-download' : 'fa-external-link-alt';
+            const btnText = isDirect ? 'Tải xuống trực tiếp' : 'Mở trang web hãng';
+
+            return `
+            <div class="card">
+                <span class="badge">${app.cat}</span>
+                <h3 class="app-name">${app.name}</h3>
+                <p class="app-desc">${app.desc}</p>
+                <div class="app-meta">
+                    <span><i class="fas fa-code-branch"></i> ${app.ver}</span>
+                    <span><i class="fas fa-hdd"></i> ${app.size}</span>
+                </div>
+                <a href="${app.dlUrl}" class="${btnClass}" ${isDirect ? 'download' : 'target="_blank"'}>
+                    <i class="fas ${btnIcon}"></i> ${btnText}
+                </a>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function search() {
+        const val = document.getElementById('searchBar').value.toLowerCase();
+        render(apps.filter(a => a.name.toLowerCase().includes(val) || a.desc.toLowerCase().includes(val) || a.cat.toLowerCase().includes(val)));
+    }
+
+    function filterApps(cat, btn) {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render(cat === 'All' ? apps : apps.filter(a => a.cat === cat));
+    }
+
+    // Khởi tạo
+    generateNav();
+    render(apps);
+</script>
+</body>
+</html>
